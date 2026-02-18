@@ -1,0 +1,16 @@
+{
+    "name": "chat-extractor-v3",
+    "version": "3.0.0",
+    "main": "main/main.js",
+    "scripts": {
+        "start": "electron ."
+    },
+    "dependencies": {
+        "dotenv": "^16.6.1",
+        "fs-extra": "^11.3.2",
+        "openai": "^4.104.0"
+    },
+    "devDependencies": {
+        "electron": "^39.2.3"
+    }
+}

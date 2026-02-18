@@ -11,6 +11,7 @@ Minimal Electron prototype for extracting code from chat conversations using Ope
 5. Files are written to `output_project/` directory.
 6. User sees an alert listing generated filenames.
 
+
 ## Project Structure
 
 ```
