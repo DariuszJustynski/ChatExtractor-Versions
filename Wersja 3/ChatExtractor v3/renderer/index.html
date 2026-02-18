@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <title>ChatExtractor v3.0</title>
+    <link rel="stylesheet" href="ui.css">
+</head>
+<body>
+
+<div id="app">
+
+    <h1>ChatExtractor v3.0</h1>
+
+    <textarea id="chatInput" placeholder="Wklej czat z ChatGPT tutaj..."></textarea>
+
+    <button id="extractBtn">Ekstrakcja</button>
+
+    <div id="progress-container" class="hidden">
+        <div id="progress-label">Przetwarzanie...</div>
+        <div id="progress-bar">
+            <div id="progress-fill"></div>
+        </div>
+    </div>
+
+    <div id="files-container" class="hidden">
+        <h2>Podgląd wygenerowanych plików</h2>
+        <ul id="filesList"></ul>
+    </div>
+
+</div>
+
+<!-- MODAL PODGLĄDU -->
+<div id="modal" class="modal hidden">
+    <div class="modal-content">
+        <span id="modal-close">&times;</span>
+        <pre id="modal-code"></pre>
+    </div>
+</div>
+
+<script src="progressBar.js"></script>
+<script src="previewModal.js"></script>
+<script src="renderer.js"></script>
+
+</body>
+</html>
