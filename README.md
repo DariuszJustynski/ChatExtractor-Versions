@@ -32,19 +32,19 @@ An Electron desktop tool that uses OpenAI GPT models to extract code from chat c
 
 ```bash
 # Wersja 1
-cd "Wersja 1/ChatExtractor" && npm install && npm start
+cd "Wersja 1/production-ready" && npm install && npm start
 
 # Wersja 2
-cd "Wersja 2/ChatExtractor" && npm install && npm start
+cd "Wersja 2/production-ready" && npm install && npm start
 
 # Wersja 3
-cd "Wersja 3/ChatExtractor v3" && npm install && npm start
+cd "Wersja 3/production-ready" && npm install && npm start
 
 # Wersja 4
-cd "Wersja 4/ChatExtractor v4/app" && npm install && npm start
+cd "Wersja 4/production-ready/app" && npm install && npm start
 ```
 
-Each version requires `OPENAI_API_KEY` set in its `.env` file. See per-version run docs for details.
+Each version requires `OPENAI_API_KEY` — copy `.env.example` to `.env` and add your key. See per-version docs for details.
 
 ## Repository Structure
 
@@ -60,32 +60,30 @@ Each version requires `OPENAI_API_KEY` set in its `.env` file. See per-version r
 │   ├── VERSIONS.md         Deep per-version summaries
 │   ├── TESTING.md          Smoke tests + future test strategy
 │   └── KNOWN_ISSUES.md     Issues per version with severity
-├── Wersja 1/               v1.0.0 — minimal prototype
-│   ├── README.md
-│   └── ChatExtractor/
-│       ├── docs/           (RUN.md, FEATURES.md, LIMITATIONS.md)
-│       └── ...source files
-├── Wersja 2/               v2 — chunked IPC
-│   ├── README.md
-│   └── ChatExtractor/
-│       ├── docs/
-│       └── ...source files
-├── Wersja 3/               v3.0.0 — modular + UI
-│   ├── README.md
-│   └── ChatExtractor v3/
-│       ├── docs/
-│       └── ...source files
-└── Wersja 4/               v4.0.0 — multi-engine generator
-    ├── README.md
-    └── ChatExtractor v4/
-        ├── docs/
-        └── app/
-            └── ...source files
+├── Wersja 1/production-ready/   v1.0.0 — minimal prototype
+│   ├── README.md, .gitignore, .env.example, LICENSE
+│   ├── main.js, preload.js, renderer.js, index.html
+│   ├── modules/            (extractor, parser, validator, fileWriter)
+│   └── docs/               (RUN.md, FEATURES.md, LIMITATIONS.md)
+├── Wersja 2/production-ready/   v2 — chunked IPC
+│   ├── README.md, .gitignore, .env.example, LICENSE
+│   ├── main.js, preload.js, renderer.js, index.html
+│   ├── modules/            (+ projectBuilder.js)
+│   └── docs/
+├── Wersja 3/production-ready/   v3.0.0 — modular + UI
+│   ├── README.md, .gitignore, .env.example, LICENSE
+│   ├── main/, parser/, worker/, renderer/, utils/
+│   └── docs/
+└── Wersja 4/production-ready/   v4.0.0 — multi-engine generator
+    ├── README.md, .gitignore, .env.example, LICENSE
+    ├── app/backend/         (orchestrator, engines, stable-openai, etc.)
+    ├── app/frontend/        (UI, styles, audit viewer)
+    └── docs/
 ```
 
 ## How Versioning Works
 
-Each version is a self-contained folder at the repository root (`Wersja N/`). Versions are independent — each has its own `package.json`, dependencies, and source code.
+Each version lives in `Wersja N/production-ready/` — a self-contained, GitHub-publishable directory with its own `package.json`, dependencies, source code, documentation, and `.gitignore`. Any `production-ready/` folder can be copied into a new repo and pushed to GitHub as-is.
 
 To add a new version (e.g., Wersja 5), see [CONTRIBUTING.md](CONTRIBUTING.md).
 
