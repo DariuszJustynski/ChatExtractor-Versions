@@ -125,3 +125,68 @@ Paradigm shift. No longer extracts code from chats — generates entire projects
 - `app/frontend/analyzer-dialog.html` — audit viewer
 
 **Docs:** [`Wersja 4/README.md`](../Wersja%204/README.md)
+
+---
+
+## Wersja 5 — Custom Output Folder + Installer
+
+**Package name:** `chat-extractor`
+**Subfolder:** `Wersja 5/production-ready/`
+**Entry point:** `main.js`
+
+Same extraction pipeline as v1 (OpenAI GPT-4.1), but adds custom output folder selection via native OS dialog and electron-builder for creating Windows installers.
+
+**Changes from v1:**
+- Native folder picker dialog via `dialog.showOpenDialog`
+- New `select-folder` IPC channel
+- `fileWriter.writeProject()` accepts optional `customPath` parameter
+- `preload.js` exposes `selectFolder()` method
+- `renderer.js` tracks `selectedFolderPath` and passes it to extraction
+- `electron-builder` devDependency with Windows NSIS build configuration
+- `npm run build` script for creating installer
+- Folder selection UI section with "Wybierz folder docelowy" button
+- Window: 1100x800 (same as v1)
+
+**Key files (new/changed):**
+- `main.js` — adds `select-folder` IPC handler with `dialog.showOpenDialog`
+- `preload.js` — exposes `selectFolder()` alongside `extractChat(text, outputPath)`
+- `renderer.js` — folder selection UI logic, passes custom path to extraction
+- `index.html` — adds folder selection section with button and path display
+- `modules/fileWriter.js` — `writeProject(project, customPath = null)`
+
+**Docs:** [`Wersja 5/production-ready/README.md`](../Wersja%205/production-ready/README.md)
+
+---
+
+## Wersja 6 — Local-First Extraction Engine (Complete Rewrite)
+
+**Package name:** `chat-extractor`
+**Subfolder:** `Wersja 6/production-ready/`
+**Entry point:** `main.js`
+
+Complete rewrite that shifts from API-dependent to local-first extraction. The OpenAI API is now optional, used only as a fallback when local extraction finds nothing. Adds metalanguage support, content classification, path traversal protection, atomic writes, and a comprehensive test suite.
+
+**Changes from v5:**
+- Parser completely rewritten: 11 lines → 461 lines with three strategies (fenced code blocks, document-as-file, section-based)
+- Context-aware filename detection from preceding lines using regex patterns
+- 3 new modules: `classifier.js` (249 lines), `metalanguage.js` (117 lines), `reporter.js` (122 lines)
+- Extractor rewritten: local-first pipeline, AI as optional fallback
+- Validator rewritten: filters empty content, returns `{ files, warnings }` (no more TODO appending)
+- FileWriter rewritten: path traversal protection, Windows filename sanitization, atomic writes, detailed reports
+- Main.js rewritten: input validation, error handling, options passthrough, reporter integration
+- Renderer.js rewritten: spinner, report display, options checkboxes
+- Index.html completely rewritten: professional UI with CSS styling, help section
+- OpenAI dependency now optional (lazy-loaded)
+- Jest test framework with configuration
+- Window: 1000x800
+
+**Key files (new):**
+- `modules/parser.js` — multi-strategy code block extraction (461 lines)
+- `modules/classifier.js` — heuristic content classifier (code/instruction/fulltext/text)
+- `modules/metalanguage.js` — `create:` instruction parser (3 detection modes, heredoc support)
+- `modules/reporter.js` — structured extraction reports with ASCII-art formatting
+- `docs/METALANGUAGE.md` — metalanguage syntax reference
+- `docs/ROADMAP_v3.1.md` — enhancement roadmap for next version
+- `jest.config.js` — test framework configuration
+
+**Docs:** [`Wersja 6/production-ready/README.md`](../Wersja%206/production-ready/README.md)

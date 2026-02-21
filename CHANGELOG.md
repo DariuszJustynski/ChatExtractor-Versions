@@ -2,6 +2,57 @@
 
 All notable changes to Chat Extractor are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [6.0.0] — Wersja 6
+
+**Complete rewrite.** Local-first extraction engine — no API key required for most use cases.
+
+### Added
+- Multi-strategy parser (461 lines): fenced code blocks, document-as-file, section-based extraction.
+- Context-aware filename detection from preceding lines (backtick, bold, colon, path patterns).
+- `modules/classifier.js`: Heuristic content classifier (code/instruction/fulltext/text segments, 249 lines).
+- `modules/metalanguage.js`: `create:` instruction parser with three detection modes and heredoc support.
+- `modules/reporter.js`: Structured extraction reports with ASCII-art formatting.
+- Path traversal protection via `isPathSafe()` in fileWriter.
+- Windows filename sanitization (auto-replaces forbidden characters).
+- Atomic file writes (crypto-random temp file + rename).
+- Professional UI: options checkboxes, spinner, styled reports, help section.
+- Input validation and error handling in main process.
+- Jest test framework configuration.
+- `docs/METALANGUAGE.md` and `docs/ROADMAP_v3.1.md`.
+
+### Changed
+- Parser rewritten from 11 to 461 lines with three extraction strategies.
+- Extractor rewritten: local-first pipeline, AI is optional fallback.
+- Validator rewritten: filters empty content, no more TODO appending.
+- FileWriter rewritten: path protection, sanitization, atomic writes.
+- Main.js, renderer.js, index.html completely rewritten with professional UI.
+- OpenAI dependency now optional (lazy-loaded).
+- Window size: 1000x800.
+
+### Removed
+- Mandatory API key requirement.
+- `module.exports` TODO appending.
+
+---
+
+## [5.0.0] — Wersja 5
+
+Custom output folder selection and Windows installer build.
+
+### Added
+- Native OS folder picker via `dialog.showOpenDialog`.
+- `select-folder` IPC channel.
+- `electron-builder` with Windows NSIS build configuration.
+- `npm run build` script for installer creation.
+- Folder selection UI with path display.
+
+### Changed
+- `fileWriter.writeProject()` accepts optional `customPath` parameter.
+- `preload.js` exposes `selectFolder()` method.
+- `renderer.js` tracks and passes `selectedFolderPath`.
+
+---
+
 ## [4.0.0] — Wersja 4
 
 **Package renamed to `ai-project-generator`.** Paradigm shift from chat extraction to project generation from documentation.

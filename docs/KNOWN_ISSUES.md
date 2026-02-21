@@ -10,7 +10,7 @@ All versions store the OpenAI API key in a `.env` file inside the project folder
 
 ### Model Name Validity (ALL VERSIONS) — Severity: HIGH
 
-- v1, v2: Use model `gpt-4.1` (`modules/extractor.js`)
+- v1, v2, v5, v6: Use model `gpt-4.1` (`modules/extractor.js`)
 - v3: Uses model `gpt-4.1-mini` (`worker/extractor.js`)
 - v4: Uses model `gpt-4.1-mini` (`engine-planner.js`, `engine-generator.js`, `stable-openai.js`)
 
@@ -22,9 +22,9 @@ These model identifiers may not be available for all API keys. Depending on your
 
 No version limits the size of chat/documentation text sent to the API.
 
-### File Path Injection (ALL VERSIONS) — Severity: MEDIUM
+### File Path Injection (v1-v5) — Severity: MEDIUM
 
-LLM-returned file paths are written to disk without validation. Paths containing `..` could write outside the output directory.
+Versions 1-5 write LLM-returned file paths to disk without validation. Paths containing `..` could write outside the output directory. **v6 fixes this** with `isPathSafe()` path traversal protection.
 
 ---
 
@@ -145,3 +145,71 @@ Pause state (`isPaused` in `orchestrator.js`) is not persisted. If the app is re
 `package.json` lists `electron` in `dependencies` instead of `devDependencies`. This means `npm install --production` will install Electron unnecessarily.
 
 **File:** `app/package.json:13`
+
+---
+
+## Wersja 5
+
+### API-Dependent Extraction — Severity: MEDIUM
+
+Same as v1 — requires OpenAI API key for all extractions. No local-only or offline mode.
+
+### No Progress Indicator — Severity: LOW
+
+No spinner, progress bar, or feedback during extraction. User sees nothing until the alert appears.
+
+### Folder Path Not Persisted — Severity: LOW
+
+Selected output folder is stored in renderer memory only. Restarting the app resets to default `./output_project`.
+
+### Same Parser Limitations as v1 — Severity: LOW
+
+Uses the same 11-line parser with basic triple-backtick detection. No filename inference, no unfenced code support.
+
+**File:** `modules/parser.js`
+
+### No Path Traversal Protection — Severity: MEDIUM
+
+Same as v1 — no validation of AI-returned file paths.
+
+**File:** `modules/fileWriter.js`
+
+---
+
+## Wersja 6
+
+### Parser Heuristic False Positives — Severity: MEDIUM
+
+The 461-line parser uses regex patterns to infer filenames from preceding lines. Certain text patterns (e.g., sentences ending with words that look like file paths) may trigger false filename detection.
+
+**File:** `modules/parser.js`
+
+### Metalanguage Inline Detection Risk — Severity: LOW
+
+Standalone `create:` lines (Method 3 in metalanguage) may conflict with tutorial text that literally contains "create:" as instructional content. Marked blocks (`[CHATEXTRACTOR_INSTRUCTIONS]`) are recommended instead.
+
+**File:** `modules/metalanguage.js`
+
+### Classifier Edge Cases — Severity: LOW
+
+The heuristic content classifier may misclassify short code snippets as text, or instructional content without specific trigger patterns (step/krok, numbered lists).
+
+**File:** `modules/classifier.js`
+
+### No Dark Mode — Severity: LOW
+
+v6 has a professional light theme but no dark mode option, unlike v3 which has a dark theme.
+
+### No Live Preview — Severity: LOW
+
+Unlike the planned v3.1 roadmap features, v6 does not include live preview of detected files before extraction.
+
+### Options Not Persisted — Severity: LOW
+
+Metalanguage and AI Mode checkbox states are not saved. Restarting the app resets both to unchecked.
+
+### AI Mode Hardcoded Model — Severity: LOW
+
+AI fallback uses `gpt-4.1` with no user-configurable model selection. Same model validity concern as other versions.
+
+**File:** `modules/extractor.js:169-173`

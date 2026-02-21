@@ -1,6 +1,6 @@
 # Testing
 
-No version includes automated tests. This document provides manual smoke test procedures per version and a recommended future test strategy.
+Versions 1-5 have no automated tests. Version 6 includes a comprehensive Jest test suite. This document provides manual smoke test procedures per version and test details for v6.
 
 ## Prerequisites (All Versions)
 
@@ -76,6 +76,67 @@ No version includes automated tests. This document provides manual smoke test pr
 - Audit viewer opens and shows JSON
 - Files are created in `project-output/` with directory structure
 - Log files created in `project-output/logs/`
+
+### Wersja 5
+
+**Location:** `Wersja 5/production-ready/`
+
+1. Run `npm start`.
+2. **Expected:** Electron window (1100x800) with textarea, button, and folder selection section.
+3. Click "Wybierz folder docelowy" to test folder picker dialog.
+4. **Expected:** Native OS folder picker opens. Selected path appears in the UI.
+5. Paste chat text, click "Ekstrahuj kod".
+6. **Expected (if model valid):** Alert showing file count and save location. Files appear in selected folder.
+7. **Model:** `gpt-4.1` — same validity concern as v1/v2.
+
+**Verify:**
+- Folder picker dialog opens and returns a path
+- Selected path displays correctly in the UI
+- Extraction uses the selected folder (or defaults to `./output_project`)
+
+### Wersja 6
+
+**Location:** `Wersja 6/production-ready/`
+
+1. Run `npm start`.
+2. **Expected:** Electron window (1000x800) with textarea, options checkboxes, Extract button, and help section.
+3. Paste chat text containing ``` fenced code blocks.
+4. Leave both checkboxes unchecked (local mode). Click "Extract Files".
+5. **Expected:** Spinner appears during extraction. Extraction report displays below with SUCCESS status, file list, and statistics.
+6. Enable "Metalanguage" checkbox. Paste text with `create:` instructions. Click "Extract Files".
+7. **Expected:** Report shows metalanguage instructions processed.
+8. Enable "AI Mode" checkbox without API key. Click "Extract Files" on empty text.
+9. **Expected:** Report shows "AI fallback requested but OPENAI_API_KEY not set."
+
+**Verify:**
+- Local extraction works without API key
+- Spinner shows during extraction
+- Extraction report displays with correct styling (dark background, green/red border)
+- Options checkboxes affect extraction behavior
+- Help section displays correctly
+
+### Wersja 6 — Automated Tests
+
+v6 includes a Jest test suite. Run from the source directory:
+
+```bash
+cd "Wersja 6/ChatExtractor"
+npm test
+```
+
+**Test suites:**
+- `parser.test.js` — fenced code block extraction, filename detection
+- `parser-heuristic.test.js` — heuristic filename inference patterns
+- `extractor.test.js` — extraction pipeline (local + AI fallback)
+- `classifier.test.js` — content classification (code/instruction/fulltext/text)
+- `metalanguage.test.js` — `create:` instruction parsing (all 3 modes)
+- `reporter.test.js` — report generation and formatting
+- `validator.test.js` — content validation and filtering
+- `fileWriter.test.js` — file writing with path protection
+- `pipeline.test.js` — end-to-end pipeline integration
+- `pipeline-realworld.test.js` — real-world chat fixture tests
+
+**Note:** Tests are NOT included in the production-ready directory (per user requirement). They run against the original `Wersja 6/ChatExtractor/` source.
 
 ## Recommended Future Test Strategy
 

@@ -2,7 +2,7 @@
 
 ## Overview
 
-Chat Extractor is an Electron desktop application that uses OpenAI's GPT models to extract code from chat conversations and write structured project files to disk. Over four versions, it evolved from a minimal single-pipeline tool into a multi-engine project generator.
+Chat Extractor is an Electron desktop application that uses OpenAI's GPT models to extract code from chat conversations and write structured project files to disk. Over six versions, it evolved from a minimal single-pipeline tool into a local-first extraction engine with metalanguage support, content classification, and security features.
 
 ## Cross-Version Architecture Narrative
 
@@ -119,16 +119,87 @@ main.js ──→ orchestrator.js
 - `uuid` dependency for unique identifiers
 - Window: 1280x900
 
+---
+
+### v5 — Custom Output Folder + Installer
+
+```
+main.js ──→ parser ──→ extractor (LLM) ──→ validator ──→ fileWriter(customPath)
+   ↑↓                                                              ↓
+preload.js ←→ renderer.js                               selected folder or default
+   ↑↓
+ipcMain("select-folder") ←── dialog.showOpenDialog
+ipcMain("extract-chat") ←── extractChat(text, outputPath)
+```
+
+**Key change:** Adds custom output folder selection via native OS dialog. Same v1 extraction pipeline, but the file writer now accepts an optional path parameter.
+
+**New components:**
+- `select-folder` IPC channel with `dialog.showOpenDialog`
+- `electron-builder` devDependency for Windows NSIS installer
+- `npm run build` script for creating installer
+- Folder selection UI section with path display
+- Window: 1100x800
+
+---
+
+### v6 — Local-First Extraction Engine (Complete Rewrite)
+
+```
+main.js ──→ parser.parseChat()
+               ├── Fenced code blocks (with filename inference)
+               ├── Document-as-file detection
+               └── Section-based extraction
+                          ↓
+            extractor.process()
+               ├── Step 1: Code blocks → files map
+               ├── Step 2: Detected files → merge
+               ├── Step 3: Metalanguage instructions (if enabled)
+               └── Step 4: AI fallback (if enabled + local found nothing)
+                          ↓
+            classifier.classify() ── code/instruction/fulltext/text
+                          ↓
+            validator.validate() ── filter empty content
+                          ↓
+            fileWriter.writeProject()
+               ├── isPathSafe() — path traversal protection
+               ├── sanitizeFilename() — Windows forbidden chars
+               └── atomic write (temp + rename)
+                          ↓
+            reporter.generateReport() → formatReport()
+                          ↓
+            { status, files, report, reportText } → renderer
+```
+
+**Paradigm shift:** Returns to chat extraction (from v4's project generation), but with a completely rewritten local-first engine. No API key required by default — AI is an optional fallback.
+
+**Key changes:**
+- Parser rewritten from 11 to 461 lines with three extraction strategies
+- 3 new modules: `classifier.js` (249 lines), `metalanguage.js` (117 lines), `reporter.js` (122 lines)
+- `metalanguage.js`: `create:` instruction parser with marked blocks, fenced blocks, standalone lines, heredoc support
+- `classifier.js`: heuristic content segmentation (code/instruction/fulltext/text)
+- `reporter.js`: structured extraction reports with ASCII-art formatting
+- Path traversal protection via `isPathSafe()` in fileWriter
+- Windows filename sanitization (auto-replaces `< > : " | ? *`)
+- Atomic file writes (crypto-random temp + rename)
+- Validator rewritten: filters empty content, returns `{ files, warnings }`
+- Professional UI: options checkboxes, spinner, styled report, help section
+- Input validation and try/catch error handling in main process
+- OpenAI lazy-loaded only when AI Mode enabled
+- Jest test framework (not included in production-ready)
+- Window: 1000x800
+
 ## Dependency Evolution
 
-| Dependency | v1 | v2 | v3 | v4 |
-|---|---|---|---|---|
-| electron | ^31.0.0 | ^31.0.0 | ^39.2.3 | ^31.0.0 |
-| openai | ^4.0.0 | ^4.0.0 | ^4.104.0 | ^4.0.0 |
-| dotenv | ^17.2.3 | ^17.2.3 | ^16.6.1 | ^16.3.1 |
-| fs-extra | — | — | ^11.3.2 | ^11.2.0 |
-| uuid | — | — | — | ^9.0.1 |
-| electron-builder | — | — | — | ^24.6.4 |
+| Dependency | v1 | v2 | v3 | v4 | v5 | v6 |
+|---|---|---|---|---|---|---|
+| electron | ^31.0.0 | ^31.0.0 | ^39.2.3 | ^31.0.0 | ^31.0.0 | ^31.0.0 |
+| openai | ^4.0.0 | ^4.0.0 | ^4.104.0 | ^4.0.0 | ^4.0.0 | ^4.0.0 |
+| dotenv | ^17.2.3 | ^17.2.3 | ^16.6.1 | ^16.3.1 | ^17.2.3 | ^17.2.3 |
+| fs-extra | — | — | ^11.3.2 | ^11.2.0 | — | — |
+| uuid | — | — | — | ^9.0.1 | — | — |
+| electron-builder | — | — | — | ^24.6.4 | ^26.0.12 | — |
+| jest | — | — | — | — | — | ^30.2.0 (dev) |
 
 ## Model Usage
 
@@ -141,16 +212,19 @@ main.js ──→ orchestrator.js
 | v4 (generator) | gpt-4.1-mini | 0.3 | default |
 | v4 (fixer) | gpt-4.1-mini | 0 | default |
 | v4 (JSON repair) | gpt-4.1-mini | 0 | default |
+| v5 | gpt-4.1 | default | default |
+| v6 (AI fallback) | gpt-4.1 | default | default |
 
 ## IPC Channel Evolution
 
-| Channel | v1 | v2 | v3 | v4 |
-|---|---|---|---|---|
-| `extract-chat` | invoke | invoke | invoke | — |
-| `extract-chat-chunk` | — | on (send) | on (send) | — |
-| `extract-chat-finalize` | — | invoke | invoke | — |
-| `start-generation` | — | — | — | invoke |
-| `pause-generation` | — | — | — | invoke |
-| `read-audit` | — | — | — | invoke |
-| `log` (main→renderer) | — | — | — | send |
-| `generation-finished` | — | — | — | send |
+| Channel | v1 | v2 | v3 | v4 | v5 | v6 |
+|---|---|---|---|---|---|---|
+| `extract-chat` | invoke | invoke | invoke | — | invoke | invoke |
+| `extract-chat-chunk` | — | on (send) | on (send) | — | — | — |
+| `extract-chat-finalize` | — | invoke | invoke | — | — | — |
+| `select-folder` | — | — | — | — | invoke | invoke |
+| `start-generation` | — | — | — | invoke | — | — |
+| `pause-generation` | — | — | — | invoke | — | — |
+| `read-audit` | — | — | — | invoke | — | — |
+| `log` (main→renderer) | — | — | — | send | — | — |
+| `generation-finished` | — | — | — | send | — | — |
